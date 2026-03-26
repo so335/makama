@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>تحدي طالبات مدرسة المعرفة الثانوية</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f4f4;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        #game-container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 80%;
+            max-width: 600px;
+            text-align: center;
+        }
+        h1 { color: #2c3e50; border-bottom: 2px solid #e74c3c; padding-bottom: 10px; }
+        .setup-screen input {
+            padding: 10px;
+            width: 80%;
+            margin: 20px 0;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        .question {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 20px;
+            /* اللون المطلوب: أسود أو أحمر */
+            color: #e74c3c; 
+        }
+        .options-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+        button {
+            padding: 12px;
+            font-size: 1em;
+            cursor: pointer;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            transition: 0.3s;
+        }
+        button:hover { background-color: #2980b9; }
+        #feedback {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+        }
+        .correct { background-color: #d4edda; color: #155724; }
+        .wrong { background-color: #f8d7da; color: #721c24; }
+        .credit { margin-top: 20px; font-size: 0.9em; color: #7f8c8d; }
+        #result-screen { display: none; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="setup-screen" class="setup-screen">
+        <h1>تحدي طالبات مدرسة المعرفة الثانوية</h1>
+        <p>الموضوع: المقامة البغدادية</p>
+        <input type="text" id="student-name" placeholder="اكتبي اسمكِ هنا أيتها المبدعة">
+        <br>
+        <button onclick="startGame()">ابدئي التحدي</button>
+        <div class="credit">إعداد: أ. سوزان كليب</div>
+    </div>
+
+    <div id="quiz-screen" style="display:none;">
+        <div id="question-text" class="question"></div>
+        <div id="options" class="options-container"></div>
+        <div id="feedback"></div>
+        <button id="next-btn" style="display:none; margin-top:20px; background-color: #27ae60;" onclick="loadNextQuestion()">السؤال التالي</button>
+    </div>
+
+    <div id="result-screen">
+        <h2 id="congrats-msg"></h2>
+        <p id="score-display"></p>
+        <div id="reinforcement" style="font-size: 1.3em; font-weight: bold; color: #2c3e50;"></div>
+        <button onclick="location.reload()" style="margin-top: 20px;">إعادة التحدي</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        {
+            q: "من هو بطل المقامة الذي قام بعملية 'الكدية' والتحايل في النص؟",
+            options: ["السوادي", "عيسى بن هشام", "أبو عبيد"],
+            correct: 1,
+            hint: "عيسى بن هشام هو الراوي والبطل الذي ينسج خيوط الحيلة للحصول على الطعام."
+        },
+        {
+            q: "ما هو السبب الذي جعل الشواء يمسك بمئزر السوادي بعنف؟",
+            options: ["لأنه أضاع حماره", "لأنه رفض أكل الشواء", "لأنه أراد ثمن الطعام الذي أكله"],
+            correct: 2,
+            hint: "الشواء طالب بالثمن بعد أن أبطأ عيسى بن هشام في العودة، مما أدى لاعتقال السوادي."
+        },
+        {
+            q: "بماذا حاول السوادي تبرير عدم دفعه للمال في البداية؟",
+            options: ["أنه ضيف", "أنه لا يملك المال", "أنه لم يأكل شيئاً"],
+            correct: 0,
+            hint: "السوادي احتج بكونه ضيفاً (أكلته ضيفاً)، لكن الشواء لم يقبل هذا العذر ولطمه."
+        },
+        {
+            q: "ماذا يمثل بكاء السوادي وهو يحل عُقده ليدفع الثمن؟",
+            options: ["الفرح بالشبع", "الندم والسذاجة المفرطة", "القوة والشجاعة"],
+            correct: 1,
+            hint: "بكاء السوادي يعكس سذاجته ووقوعه ضحية للاحتيال، وهو جزء من فكاهة الموقف."
+        },
+        {
+            q: "النقد الاجتماعي الذي تخفيه المقامة خلف الإضحاك هو:",
+            options: ["مدح الكرم العربي", "انقلاب القيم واتخاذ التحيّل وسيلة للمآرب", "أهمية السفر لبغداد"],
+            correct: 1,
+            hint: "المقامة تنقد مجتمعاً صار فيه التحيّل (الكدية) مهارة وحذقاً لتحقيق المكاسب."
+        }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let studentName = "";
+
+    function startGame() {
+        studentName = document.getElementById('student-name').value;
+        if (studentName === "") {
+            alert("لطفاً، ادخلي اسمكِ أولاً");
+            return;
+        }
+        document.getElementById('setup-screen').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'block';
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        const qData = questions[currentQuestionIndex];
+        document.getElementById('question-text').innerText = qData.q;
+        const optionsDiv = document.getElementById('options');
+        optionsDiv.innerHTML = "";
+        document.getElementById('feedback').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+
+        qData.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(index);
+            optionsDiv.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selected) {
+        const qData = questions[currentQuestionIndex];
+        const feedbackDiv = document.getElementById('feedback');
+        const optionsButtons = document.querySelectorAll('#options button');
+        
+        optionsButtons.forEach(btn => btn.disabled = true);
+
+        if (selected === qData.correct) {
+            score++;
+            feedbackDiv.innerText = "رائعة! إجابة صحيحة.";
+            feedbackDiv.className = "correct";
+        } else {
+            feedbackDiv.innerText = "للأسف إجابة خاطئة. التغذية الراجعة: " + qData.hint;
+            feedbackDiv.className = "wrong";
+        }
+        
+        feedbackDiv.style.display = 'block';
+        document.getElementById('next-btn').style.display = 'inline-block';
+    }
+
+    function loadNextQuestion() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < questions.length) {
+            loadQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    function showResults() {
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+        document.getElementById('congrats-msg').innerText = "أحسنتِ يا " + studentName + "!";
+        document.getElementById('score-display').innerText = "لقد حصلتِ على " + score + " من " + questions.length;
+        
+        let reinforcement = "";
+        if (score === questions.length) {
+            reinforcement = "مذهلة! أنتِ متمكنة جداً من تحليل المقامة البغدادية.";
+        } else if (score >= 3) {
+            reinforcement = "عمل جيد! لديكِ فهم طيب للأحداث، واصلي القراءة.";
+        } else {
+            reinforcement = "لا بأس، العودة للمصادر ستجعلكِ أفضل في المرة القادمة.";
+        }
+        document.getElementById('reinforcement').innerText = reinforcement;
+    }
+</script>
+
+</body>
+</html>
